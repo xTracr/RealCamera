@@ -31,6 +31,7 @@ public final class GuiFlattenedModelsRenderer extends PictureInPictureRenderer<G
                 for (VertexData vertex : record.vertices()) {
                     position.set(vertex.u(), vertex.v(), 0).mulPosition(positionMatrix);
                     buffer.addVertex(position.x(), position.y(), 0, vertex.argb(), vertex.u(), vertex.v(), vertex.overlay(), vertex.light(), 0, 0, 1);
+                    buffer.setUv3(vertex.glintU(), vertex.glintV());
                 }
             });
         }

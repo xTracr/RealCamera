@@ -1,10 +1,10 @@
 package com.xtracr.realcamera.renderer;
 
-import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.renderpearl.api.vertex.VertexFormat;
-import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import com.xtracr.realcamera.renderer.state.MutableVertex;
 import com.xtracr.realcamera.renderer.state.VertexData;
 import org.jspecify.annotations.NonNull;
@@ -25,20 +25,20 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
     private final Iterable<VertexData[]> primitives;
     private final ByteBuffer buffer;
     private final int vertexSize, primitiveLength, primitiveStride;
-    private final int positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, normalOffset;
+    private final int positionOffset, colorOffset, uvOffset, overlayOffset, lightOffset, glintUvOffset, normalOffset;
     private final boolean hasPosition, hasColor, hasUV, hasOverlay, hasLight, hasNormal, fullFormat;
     private final boolean startWithFirst;
 
-    public IterableVertexBuffer(MeshData meshData) {
+    public IterableVertexBuffer(MeshData meshData, VertexFormat format) {
         buffer = meshData.vertexBuffer();
         MeshData.DrawState drawState = meshData.drawState();
-        VertexFormat format = drawState.format();
         vertexSize = format.getVertexSize();
         positionOffset = getOffset(format, DefaultVertexFormat.POSITION_SEMANTIC_NAME);
         colorOffset = getOffset(format, DefaultVertexFormat.COLOR_SEMANTIC_NAME);
         uvOffset = getOffset(format, DefaultVertexFormat.UV0_SEMANTIC_NAME);
         overlayOffset = getOffset(format, DefaultVertexFormat.UV1_SEMANTIC_NAME);
         lightOffset = getOffset(format, DefaultVertexFormat.UV2_SEMANTIC_NAME);
+        glintUvOffset = getOffset(format, DefaultVertexFormat.UV3_SEMANTIC_NAME);
         normalOffset = getOffset(format, DefaultVertexFormat.NORMAL_SEMANTIC_NAME);
         hasPosition = positionOffset != -1;
         hasColor = colorOffset != -1;
@@ -46,7 +46,7 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
         hasOverlay = overlayOffset != -1;
         hasLight = lightOffset != -1;
         hasNormal = normalOffset != -1;
-        fullFormat = vertexSize == DefaultVertexFormat.ENTITY.getVertexSize();
+        fullFormat = format.equals(DefaultVertexFormat.ENTITY);
         vertexCount = drawState.vertexCount();
         PrimitiveTopology topology = drawState.primitiveTopology();
         primitiveLength = topology.primitiveLength;
@@ -137,6 +137,11 @@ public final class IterableVertexBuffer implements Iterable<VertexData> {
         }
         if (hasLight) {
             mutable.light = buffer.getInt(vertexOffset + lightOffset);
+        }
+        if (glintUvOffset != -1) {
+            int offset = vertexOffset + glintUvOffset;
+            mutable.glintU = buffer.getFloat(offset);
+            mutable.glintV = buffer.getFloat(offset + 4);
         }
         if (hasNormal) {
             int offset = vertexOffset + normalOffset;

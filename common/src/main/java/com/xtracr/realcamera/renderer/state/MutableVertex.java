@@ -4,6 +4,7 @@ public final class MutableVertex implements VertexData {
     public float x, y, z;
     public int argb;
     public float u, v;
+    public float glintU, glintV;
     public int overlay, light;
     public float normalX, normalY, normalZ;
 
@@ -38,6 +39,16 @@ public final class MutableVertex implements VertexData {
     @Override
     public float v() {
         return v;
+    }
+
+    @Override
+    public float glintU() {
+        return glintU;
+    }
+
+    @Override
+    public float glintV() {
+        return glintV;
     }
 
     @Override

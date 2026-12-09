@@ -21,7 +21,7 @@ public final class ModConfig {
     public double adjustStep = 0.01;
 
     public void clamp() {
-        adjustStep = Mth.clamp(adjustStep, 0.0, MAX_OFFSET_D);
+        adjustStep = Math.clamp(adjustStep, 0.0, MAX_OFFSET_D);
         classic.clamp();
         binding.clamp();
     }
@@ -157,14 +157,14 @@ public final class ModConfig {
 
         private void clamp() {
             if (adjustMode == null) adjustMode = AdjustMode.CAMERA;
-            outTick = Mth.clamp(outTick, 0, 40);
-            scale = Mth.clamp(scale, 0.0, 64.0);
-            cameraX = Mth.clamp(cameraX, MIN_OFFSET_D, MAX_OFFSET_D);
-            cameraY = Mth.clamp(cameraY, MIN_OFFSET_D, MAX_OFFSET_D);
-            cameraZ = Mth.clamp(cameraZ, MIN_OFFSET_D, MAX_OFFSET_D);
-            centerX = Mth.clamp(centerX, MIN_OFFSET_D, MAX_OFFSET_D);
-            centerY = Mth.clamp(centerY, MIN_OFFSET_D, MAX_OFFSET_D);
-            centerZ = Mth.clamp(centerZ, MIN_OFFSET_D, MAX_OFFSET_D);
+            outTick = Math.clamp(outTick, 0, 40);
+            scale = Math.clamp(scale, 0.0, 64.0);
+            cameraX = Math.clamp(cameraX, MIN_OFFSET_D, MAX_OFFSET_D);
+            cameraY = Math.clamp(cameraY, MIN_OFFSET_D, MAX_OFFSET_D);
+            cameraZ = Math.clamp(cameraZ, MIN_OFFSET_D, MAX_OFFSET_D);
+            centerX = Math.clamp(centerX, MIN_OFFSET_D, MAX_OFFSET_D);
+            centerY = Math.clamp(centerY, MIN_OFFSET_D, MAX_OFFSET_D);
+            centerZ = Math.clamp(centerZ, MIN_OFFSET_D, MAX_OFFSET_D);
             pitch = Mth.wrapDegrees(pitch);
             yaw = Mth.wrapDegrees(yaw);
             roll = Mth.wrapDegrees(roll);
@@ -207,11 +207,11 @@ public final class ModConfig {
             } catch (Exception e) {
                 screenModifierKey = InputConstants.Type.KEYBOARD.getOrCreate(InputConstants.KEY_LALT).getName();
             }
-            outTick = Mth.clamp(outTick, 0, 40);
+            outTick = Math.clamp(outTick, 0, 40);
             bindResultRetentionFrames = Math.max(bindResultRetentionFrames, 0);
             activeConfigIndex = Math.max(activeConfigIndex, 0);
-            displacementSmoothFactor = Mth.clamp(displacementSmoothFactor, 0.0, 1.0);
-            rotationSmoothFactor = Mth.clamp(rotationSmoothFactor, 0.0, 1.0);
+            displacementSmoothFactor = Math.clamp(displacementSmoothFactor, 0.0, 1.0);
+            rotationSmoothFactor = Math.clamp(rotationSmoothFactor, 0.0, 1.0);
             if (disableMainFeatureItems == null) disableMainFeatureItems = List.of();
             if (disableRenderItems == null) disableRenderItems = List.of();
             if (fixedTargetList == null) fixedTargetList = new ArrayList<>();

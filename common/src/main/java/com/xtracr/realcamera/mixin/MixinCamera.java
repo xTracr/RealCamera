@@ -4,7 +4,6 @@ import com.xtracr.realcamera.RealCameraCore;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.ModConfig;
 import net.minecraft.client.Camera;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.ClipContext;
@@ -76,7 +75,8 @@ public abstract class MixinCamera {
             Vec3 entityPos = entity.position().add(entity.position().subtract(entity.xOld, entity.yOld, entity.zOld).scale(entity.tickCount == 0 ? 0 : partialTicks - 1));
             Vec3 rawPos = RealCameraCore.getRawPos(position, entityPos);
             AABB box = entity.getBoundingBox();
-            double restrictedY = Mth.clamp(rawPos.y(), box.minY + 0.1D, box.maxY - 0.1D);
+            double minY = box.minY + 0.1D, maxY = box.maxY - 0.1D;
+            double restrictedY = minY <= maxY ? Math.clamp(rawPos.y(), minY, maxY) : box.getCenter().y();
             startVec = new Vec3(position.x(), restrictedY, position.z());
             setPosition(rawPos);
             Vec3 eulerAngle = RealCameraCore.getEulerAngle(xRot, yRot, 0);

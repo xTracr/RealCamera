@@ -16,7 +16,6 @@ import net.minecraft.client.renderer.state.level.LevelRenderState;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,7 +30,7 @@ public abstract class MixinLevelRenderer {
     private EntityRenderDispatcher entityRenderDispatcher;
 
     @Inject(method = "render", at = @At("HEAD"))
-    private void realcamera$atRenderLevelHead(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice terrainFog, Vector4f fogColor, boolean shouldRenderSky, boolean consistentDepthRequired, CallbackInfo ci) {
+    private void realcamera$atRenderLevelHead(GraphicsResourceAllocator resourceAllocator, boolean renderOutline, CameraRenderState cameraState, GpuBufferSlice fogBuffer, boolean consistentDepthRequired, CallbackInfo ci) {
         if (ConfigFile.config().dynamicCrosshair && RealCameraCore.isActive()) {
             CrosshairUtil.update(Minecraft.getInstance(), cameraState.pos, cameraState.viewRotationMatrix, cameraState.projectionMatrix);
         }

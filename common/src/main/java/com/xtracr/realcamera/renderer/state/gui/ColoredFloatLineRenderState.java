@@ -1,6 +1,6 @@
 package com.xtracr.realcamera.renderer.state.gui;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.xtracr.realcamera.gui.GUIHelper;
 import com.xtracr.realcamera.util.MathUtil;
@@ -13,7 +13,7 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
 public record ColoredFloatLineRenderState(
-        RenderPipeline pipeline,
+        GuiPipeline pipeline,
         TextureSetup textureSetup,
         Matrix3x2f pose,
         float x,
@@ -27,7 +27,7 @@ public record ColoredFloatLineRenderState(
         @Nullable ScreenRectangle bounds
 ) implements GuiElementRenderState {
     public ColoredFloatLineRenderState(
-            RenderPipeline pipeline,
+            GuiPipeline pipeline,
             TextureSetup textureSetup,
             Matrix3x2f pose,
             float x,
@@ -47,7 +47,7 @@ public record ColoredFloatLineRenderState(
     @Override
     public void buildVertices(@NonNull VertexConsumer vertexConsumer) {
         Vector2f vec = pose.transformPosition(vectorX, vectorY, new Vector2f());
-        if (pipeline.getPrimitiveTopology().primitiveLength == 2) {
+        if (pipeline.pipeline().getPrimitiveTopology().primitiveLength == 2) {
             vertexConsumer.addVertexWith2DPose(pose, x, y).setColor(argb).setNormal(vec.x(), vec.y(), vectorZ);
             vertexConsumer.addVertexWith2DPose(pose, x + vectorX, y + vectorY).setColor(argb).setNormal(vec.x(), vec.y(), vectorZ);
         } else {

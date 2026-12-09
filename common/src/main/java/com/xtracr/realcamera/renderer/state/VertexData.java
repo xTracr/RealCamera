@@ -9,7 +9,12 @@ import org.joml.Vector3f;
 
 public interface VertexData {
     static VertexData immutable(float x, float y, float z, int argb, float u, float v, int overlay, int light, float normalX, float normalY, float normalZ) {
-        return new ImmutableVertex(x, y, z, argb, u, v, overlay, light, normalX, normalY, normalZ);
+        return immutable(x, y, z, argb, u, v, overlay, light, normalX, normalY, normalZ, 0, 0);
+    }
+
+    static VertexData immutable(float x, float y, float z, int argb, float u, float v, int overlay, int light,
+                                float normalX, float normalY, float normalZ, float glintU, float glintV) {
+        return new ImmutableVertex(x, y, z, argb, u, v, overlay, light, normalX, normalY, normalZ, glintU, glintV);
     }
 
     static MutableVertex mutable() {
@@ -88,6 +93,14 @@ public interface VertexData {
 
     float v();
 
+    default float glintU() {
+        return 0;
+    }
+
+    default float glintV() {
+        return 0;
+    }
+
     default UV uv() {
         return new UV(u(), v());
     }
@@ -107,17 +120,19 @@ public interface VertexData {
     }
 
     default VertexData asImmutable() {
-        return new ImmutableVertex(x(), y(), z(), argb(), u(), v(), overlay(), light(), normalX(), normalY(), normalZ());
+        return immutable(x(), y(), z(), argb(), u(), v(), overlay(), light(), normalX(), normalY(), normalZ(), glintU(), glintV());
     }
 
     default void render(VertexConsumer buffer, Matrix4f positionMatrix, Matrix3f normalMatrix) {
         Vector3f pos = new Vector3f(x(), y(), z()).mulPosition(positionMatrix);
         Vector3f normal = new Vector3f(normalX(), normalY(), normalZ()).mul(normalMatrix);
         buffer.addVertex(pos.x(), pos.y(), pos.z(), argb(), u(), v(), overlay(), light(), normal.x(), normal.y(), normal.z());
+        buffer.setUv3(glintU(), glintV());
     }
 
     default void render(VertexConsumer buffer) {
         buffer.addVertex(x(), y(), z(), argb(), u(), v(), overlay(), light(), normalX(), normalY(), normalZ());
+        buffer.setUv3(glintU(), glintV());
     }
 
     record UV(float u, float v) {
@@ -134,7 +149,8 @@ public interface VertexData {
         }
     }
 
-    record ImmutableVertex(float x, float y, float z, int argb, float u, float v, int overlay, int light, float normalX, float normalY, float normalZ) implements VertexData {
+    record ImmutableVertex(float x, float y, float z, int argb, float u, float v, int overlay, int light, float normalX, float normalY, float normalZ,
+                           float glintU, float glintV) implements VertexData {
         @Override
         public VertexData asImmutable() {
             return this;

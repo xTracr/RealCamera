@@ -20,9 +20,9 @@ public final class OffsetConfig {
     }
 
     public void clamp() {
-        x = Mth.clamp(x, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
-        y = Mth.clamp(y, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
-        z = Mth.clamp(z, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+        x = Math.clamp(x, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+        y = Math.clamp(y, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
+        z = Math.clamp(z, ModConfig.MIN_OFFSET_F, ModConfig.MAX_OFFSET_F);
         pitch = Mth.wrapDegrees(pitch);
         yaw = Mth.wrapDegrees(yaw);
         roll = Mth.wrapDegrees(roll);

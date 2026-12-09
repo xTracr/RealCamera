@@ -109,9 +109,9 @@ public abstract class NumberField<T extends Comparable<T>> extends EditBox {
     }
 
     @Override
-    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
         checkText();
-        super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTicks);
+        super.extractWidgetRenderState(graphics);
     }
 
     private static final class IntField extends NumberField<Integer> {

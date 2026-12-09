@@ -1,6 +1,6 @@
 package com.xtracr.realcamera.renderer.state.gui;
 
-import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import net.minecraft.client.gui.GuiPipeline;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.xtracr.realcamera.gui.GUIHelper;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
@@ -10,7 +10,7 @@ import org.joml.Matrix3x2f;
 import org.jspecify.annotations.Nullable;
 
 public record ColoredFloatRectangleRenderState(
-        RenderPipeline pipeline,
+        GuiPipeline pipeline,
         TextureSetup textureSetup,
         Matrix3x2f pose,
         float x0,
@@ -23,7 +23,7 @@ public record ColoredFloatRectangleRenderState(
         @Nullable ScreenRectangle bounds
 ) implements GuiElementRenderState {
     public ColoredFloatRectangleRenderState(
-            RenderPipeline pipeline,
+            GuiPipeline pipeline,
             TextureSetup textureSetup,
             Matrix3x2f pose,
             float x0,

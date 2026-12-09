@@ -10,7 +10,7 @@ import org.jspecify.annotations.Nullable;
 
 public record BuiltIterableBuffer(RenderType renderType, String textureId, IterableVertexBuffer vertexBuffer) {
     public static BuiltIterableBuffer buildFrom(RenderType renderType, MeshData meshData) {
-        return new BuiltIterableBuffer(renderType, RenderTypeCache.getTextureId(renderType), new IterableVertexBuffer(meshData));
+        return new BuiltIterableBuffer(renderType, RenderTypeCache.getTextureId(renderType), new IterableVertexBuffer(meshData, renderType.format()));
     }
 
     public VertexData[] @Nullable [] findPrimitivesInCache(UV[] uvs) {

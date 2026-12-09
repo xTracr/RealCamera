@@ -16,9 +16,7 @@ import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3f;
@@ -67,11 +65,6 @@ public final class ModelAnalyser {
         }
     }
 
-    private static boolean isUnfocusableRenderType(RenderType renderType) {
-        Identifier location = renderType.pipeline().getLocation();
-        return "renderpearl".equals(location.getNamespace()) && location.getPath().contains("glint");
-    }
-
     private static long quantizedKey(VertexData vertex) {
         int x = Math.round(vertex.x() * 1e5f);
         int y = Math.round(vertex.y() * 1e5f);
@@ -104,7 +97,6 @@ public final class ModelAnalyser {
         if (focusedRecord != null && !focusedPolyhedron.isEmpty()) return;
         List<ZEntry> sortByZ = new ArrayList<>();
         for (BuiltModelRecord record : modelRecords) {
-            if (isUnfocusableRenderType(record.renderType())) continue;
             VertexData[][] primitives = record.primitives();
             for (VertexData[] primitive : primitives) {
                 if (!VertexData.containsXY(primitive, mouseX, mouseY)) continue;
@@ -124,7 +116,6 @@ public final class ModelAnalyser {
         if (focusedRecord != null && !focusedPolyhedron.isEmpty()) return;
         List<ZEntry> sortByZ = new ArrayList<>();
         for (BuiltModelRecord record : modelRecords) {
-            if (isUnfocusableRenderType(record.renderType())) continue;
             VertexData[][] primitives = record.primitives();
             primitiveFor:
             for (VertexData[] primitive : primitives) {

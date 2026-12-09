@@ -82,8 +82,8 @@ public final class NumberWidgetPair extends AbstractWidget {
     }
 
     @Override
-    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
-        getActiveWidget().extractRenderState(graphics, mouseX, mouseY, partialTicks);
+    public void extractWidgetRenderState(@NonNull GuiGraphicsExtractor graphics) {
+        getActiveWidget().extractRenderState(graphics);
     }
 
     @Override
