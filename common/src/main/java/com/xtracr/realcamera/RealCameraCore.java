@@ -130,39 +130,44 @@ public final class RealCameraCore {
     }
 
     public static void renderCameraEntity(Minecraft client, float partialTicks, SubmitNodeCollector submitNodeCollector, Matrix4f modelView) {
-        if (currentTarget == null) return;
-        RenderConfig renderConfig = ConfigFile.bindTargets().renderConfig(currentTarget);
-        Matrix4f invertedCameraPose = new Matrix4f(lastCameraState.toRotationMatrix(new Matrix3f()))
-                .scale(-1f, 1f, -1f)
-                .invert()
-                .translate(Vec3.ZERO.subtract(lastCameraState.origin()).toVector3f());
-        PoseStack poseStack = new PoseStack();
-        poseStack.mulPose(modelView.invert(new Matrix4f()));
-        poseStack.mulPose(invertedCameraPose);
-        Entity entity = client.getCameraEntity();
-        EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        SubmitNodeCollector collector = new RoutingSubmitCollector(submitNodeCollector, vertexCatcher.initCollector());
-        dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, poseStack, collector);
-        final float m02 = modelView.m02(), m12 = modelView.m12(), m22 = modelView.m22(), m32 = modelView.m32();
-        final float depth = renderConfig.disablingDepth;
-        for (var identifiedBuffer : vertexCatcher.collectBuffers()) {
-            RenderConfig.DisableCache disables = renderConfig.disableCache(identifiedBuffer.textureId());
-            if (disables.disableAll()) continue;
-            submitNodeCollector.submitCustomGeometry(poseStack, identifiedBuffer.renderType(), (_, buffer) -> {
-                if (!identifiedBuffer.renderType().canConsolidateConsecutiveGeometry()) {
-                    for (var vertex : identifiedBuffer) vertex.render(buffer);
-                    return;
-                }
-                identifiedBuffer.primitiveStream().forEach(primitive -> {
-                    for (var vertex : primitive) {
-                        if (Math.fma(m02, vertex.x(), Math.fma(m12, vertex.y(), Math.fma(m22, vertex.z(), m32))) > -depth)
-                            continue;
-                        if (disables.disable(vertex.u(), vertex.v())) continue;
-                        for (var vertexData : primitive) vertexData.render(buffer);
-                        break;
+        RealCameraAPI.setRenderInCameraEntity(true);
+        try {
+            if (currentTarget == null) return;
+            RenderConfig renderConfig = ConfigFile.bindTargets().renderConfig(currentTarget);
+            Matrix4f invertedCameraPose = new Matrix4f(lastCameraState.toRotationMatrix(new Matrix3f()))
+                    .scale(-1f, 1f, -1f)
+                    .invert()
+                    .translate(Vec3.ZERO.subtract(lastCameraState.origin()).toVector3f());
+            PoseStack poseStack = new PoseStack();
+            poseStack.mulPose(modelView.invert(new Matrix4f()));
+            poseStack.mulPose(invertedCameraPose);
+            Entity entity = client.getCameraEntity();
+            EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
+            SubmitNodeCollector collector = new RoutingSubmitCollector(submitNodeCollector, vertexCatcher.initCollector());
+            dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, poseStack, collector);
+            final float m02 = modelView.m02(), m12 = modelView.m12(), m22 = modelView.m22(), m32 = modelView.m32();
+            final float depth = renderConfig.disablingDepth;
+            for (var identifiedBuffer : vertexCatcher.collectBuffers()) {
+                RenderConfig.DisableCache disables = renderConfig.disableCache(identifiedBuffer.textureId());
+                if (disables.disableAll()) continue;
+                submitNodeCollector.submitCustomGeometry(poseStack, identifiedBuffer.renderType(), (_, buffer) -> {
+                    if (!identifiedBuffer.renderType().canConsolidateConsecutiveGeometry()) {
+                        for (var vertex : identifiedBuffer) vertex.render(buffer);
+                        return;
                     }
+                    identifiedBuffer.primitiveStream().forEach(primitive -> {
+                        for (var vertex : primitive) {
+                            if (Math.fma(m02, vertex.x(), Math.fma(m12, vertex.y(), Math.fma(m22, vertex.z(), m32))) > -depth)
+                                continue;
+                            if (disables.disable(vertex.u(), vertex.v())) continue;
+                            for (var vertexData : primitive) vertexData.render(buffer);
+                            break;
+                        }
+                    });
                 });
-            });
+            }
+        } finally {
+            RealCameraAPI.setRenderInCameraEntity(false);
         }
     }
 

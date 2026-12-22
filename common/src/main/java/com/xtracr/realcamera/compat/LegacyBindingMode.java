@@ -25,9 +25,9 @@ public final class LegacyBindingMode {
 
     @SuppressWarnings("unchecked")
     private static @Nullable BindingResult computeResult(BindingContext context) {
+        if (!ConfigFile.config().binding.legacyMode) return null;
         Minecraft client = context.client();
         float partialTicks = context.partialTicks();
-        if (!ConfigFile.config().binding.legacyMode) return null;
         PoseStack poseStack = new PoseStack();
         AbstractClientPlayer player = client.player;
         // WorldRenderer.render

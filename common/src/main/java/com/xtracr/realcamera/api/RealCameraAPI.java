@@ -25,8 +25,10 @@ import java.util.function.Consumer;
 public final class RealCameraAPI {
     private static final List<Registration> REGISTRATIONS = new ArrayList<>();
     private static final List<Consumer<Boolean>> COMPUTE_HOOKS = new CopyOnWriteArrayList<>();
+    private static final List<Consumer<Boolean>> CAMERA_ENTITY_HOOKS = new CopyOnWriteArrayList<>();
     private static final List<Consumer<Boolean>> SCREEN_HOOKS = new CopyOnWriteArrayList<>();
     private static boolean renderInCompute;
+    private static boolean renderInCameraEntity;
     private static boolean renderInScreen;
 
     /**
@@ -95,6 +97,9 @@ public final class RealCameraAPI {
 
     /**
      * Register a hook notified whenever the compute stage starts or stops.
+     * <p>
+     * The hook runs on the render thread, up to twice per frame. It must return quickly: blocking work
+     * here stalls the frame, and calling the setter from inside a hook recurses.
      *
      * @param hook receives the new state
      */
@@ -109,6 +114,7 @@ public final class RealCameraAPI {
     @ApiStatus.Internal
     public static void setRenderInCompute(boolean rendering) {
         renderInCompute = rendering;
+        if (COMPUTE_HOOKS.isEmpty()) return;
         for (Consumer<Boolean> hook : COMPUTE_HOOKS) {
             try {
                 hook.accept(rendering);
@@ -127,7 +133,47 @@ public final class RealCameraAPI {
     }
 
     /**
+     * Register a hook notified whenever the camera entity render stage starts or stops.
+     * <p>
+     * The hook runs on the render thread, up to twice per frame. It must return quickly: blocking work
+     * here stalls the frame, and calling the setter from inside a hook recurses.
+     *
+     * @param hook receives the new state
+     */
+    @ApiStatus.Experimental
+    public static void registerRenderInCameraEntityHook(Consumer<Boolean> hook) {
+        CAMERA_ENTITY_HOOKS.add(Objects.requireNonNull(hook));
+    }
+
+    /**
+     * Not for external use; the mod updates this state as the camera entity render stage runs.
+     */
+    @ApiStatus.Internal
+    public static void setRenderInCameraEntity(boolean rendering) {
+        renderInCameraEntity = rendering;
+        if (CAMERA_ENTITY_HOOKS.isEmpty()) return;
+        for (Consumer<Boolean> hook : CAMERA_ENTITY_HOOKS) {
+            try {
+                hook.accept(rendering);
+            } catch (Exception exception) {
+                RealCamera.LOGGER.warn("Camera entity stage hook failed", exception);
+            }
+        }
+    }
+
+    /**
+     * Return whether the camera entity render stage is currently running.
+     */
+    @ApiStatus.Experimental
+    public static boolean isRenderInCameraEntity() {
+        return renderInCameraEntity;
+    }
+
+    /**
      * Register a hook notified whenever the model view screen stage starts or stops.
+     * <p>
+     * The hook runs on the render thread, up to twice per frame. It must return quickly: blocking work
+     * here stalls the frame, and calling the setter from inside a hook recurses.
      *
      * @param hook receives the new state
      */
@@ -142,6 +188,7 @@ public final class RealCameraAPI {
     @ApiStatus.Internal
     public static void setRenderInScreen(boolean rendering) {
         renderInScreen = rendering;
+        if (SCREEN_HOOKS.isEmpty()) return;
         for (Consumer<Boolean> hook : SCREEN_HOOKS) {
             try {
                 hook.accept(rendering);
