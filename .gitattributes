@@ -1,0 +1,15 @@
+# Normalize text files to LF in the repository and working tree.
+* text=auto eol=lf
+
+# Windows batch files must stay CRLF for cmd.exe.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary assets are never line-ending converted.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.ogg binary
+*.jar binary
