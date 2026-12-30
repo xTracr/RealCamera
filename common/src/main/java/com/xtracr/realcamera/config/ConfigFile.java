@@ -47,7 +47,8 @@ public final class ConfigFile {
             loaded = GSON.fromJson(json, ModConfig.class);
             loaded.clamp();
         } catch (Exception exception) {
-            RealCamera.LOGGER.warn("Failed to load " + FILE_NAME, exception);
+            if (!(exception instanceof java.nio.file.NoSuchFileException))
+                RealCamera.LOGGER.warn("Failed to load " + FILE_NAME, exception);
         }
         // A broken main file must not discard the targets, which are stored on their own.
         config = loaded == null ? new ModConfig() : loaded;
