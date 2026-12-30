@@ -3,23 +3,18 @@ package com.xtracr.realcamera.api;
 import com.xtracr.realcamera.config.BindTarget;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.codec.ConfigDecoder703;
+import com.xtracr.realcamera.util.CameraTransform;
 import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix3f;
-import org.joml.Matrix3fc;
-import org.joml.Quaterniond;
-import org.joml.Quaterniondc;
 import org.jspecify.annotations.Nullable;
 
 /**
  * @deprecated Return a {@link BindingResult} containing an unadjusted {@link ReferenceFrame} instead.
  */
 @Deprecated
-public class BindResult {
+public class BindResult extends CameraTransform {
     public static final BindResult EMPTY = new BindResult(null);
     public final @Nullable BindTarget target;
-    protected final Matrix3f rotation = new Matrix3f();
-    protected Vec3 position = Vec3.ZERO;
     private Vec3 forward = Vec3.ZERO, upward = Vec3.ZERO;
 
     public BindResult(@Nullable BindTarget target) {
@@ -38,34 +33,6 @@ public class BindResult {
     public boolean weakAvailable() {
         return target != null && (forward != Vec3.ZERO || upward != Vec3.ZERO || position != Vec3.ZERO)
                 && Double.isFinite(position.lengthSqr());
-    }
-
-    public final Vec3 getPosition() {
-        return position;
-    }
-
-    public final void setPosition(Vec3 vec) {
-        position = vec;
-    }
-
-    public final Matrix3f getRotation() {
-        return rotation;
-    }
-
-    public final void setRotation(Matrix3fc mat) {
-        rotation.set(mat);
-    }
-
-    public final void lerpPosition(Vec3 vec, double alpha) {
-        position = position.lerp(vec, alpha);
-    }
-
-    public final void slerpRotation(Matrix3fc mat, double alpha) {
-        slerpRotation(new Quaterniond().setFromNormalized(mat), alpha);
-    }
-
-    public final void slerpRotation(Quaterniondc quat, double alpha) {
-        new Quaterniond().setFromNormalized(rotation).slerp(quat, alpha).get(rotation);
     }
 
     public Vec3 getForward() {
