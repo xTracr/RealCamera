@@ -26,7 +26,7 @@ public class CompatibilityHelper {
     public static void initialize(PlatformHelper platformHelper) {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
-        if (isModLoaded("yes_steve_model")) YSMCompat.register();
+        if (isModLoaded("yes_steve_model") || isModLoaded("ysm")) YSMCompat.register();
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
             Method FC_Freecam_isEnabled = FC_Freecam.getDeclaredMethod("isEnabled");
