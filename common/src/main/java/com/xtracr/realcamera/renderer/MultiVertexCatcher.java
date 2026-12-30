@@ -1,23 +1,30 @@
 package com.xtracr.realcamera.renderer;
 
 import com.mojang.blaze3d.vertex.*;
+import com.xtracr.realcamera.compat.EMFCompat;
 import com.xtracr.realcamera.mixin.accessor.CustomFeatureRenderer$StorageAccessor;
-import com.xtracr.realcamera.mixin.accessor.ModelFeatureRenderer$StorageAccessor;
 import com.xtracr.realcamera.mixin.accessor.ModelPartFeatureRenderer$StorageAccessor;
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Object2ObjectSortedMaps;
-import net.minecraft.client.model.Model;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.NonNull;
 
 import java.util.*;
 
 public final class MultiVertexCatcher implements AutoCloseable {
+    private final ModelFeatureRenderer modelRenderer = new ModelFeatureRenderer();
     private final SubmitNodeStorage storage = new SubmitNodeStorage();
+    private final SubmitNodeCollector capture = new RoutingSubmitCollector(storage, storage);
     private final MeshCatcher meshCatcher = new MeshCatcher();
 
     private MultiVertexCatcher() {
@@ -28,19 +35,9 @@ public final class MultiVertexCatcher implements AutoCloseable {
     }
 
     @SuppressWarnings("resource")
-    private static <S> void renderModel(PoseStack poseStack, SubmitNodeStorage.ModelSubmit<S> submit, VertexConsumer buffer) {
-        poseStack.pushPose();
-        poseStack.last().set(submit.pose());
-        Model<? super S> model = submit.model();
-        VertexConsumer wrappedBuffer = submit.sprite() == null ? buffer : submit.sprite().wrap(buffer);
-        model.setupAnim(submit.state());
-        model.renderToBuffer(poseStack, wrappedBuffer, submit.lightCoords(), submit.overlayCoords(), submit.tintedColor());
-        poseStack.popPose();
-    }
-
-    @SuppressWarnings("resource")
-    private static void renderModelParts(PoseStack poseStack, Map<RenderType, List<SubmitNodeStorage.ModelPartSubmit>> modelPartSubmitsMap, MultiBufferSource.BufferSource bufferSource) {
-        poseStack.pushPose();
+    private static void renderModelParts(Map<RenderType, List<SubmitNodeStorage.ModelPartSubmit>> modelPartSubmitsMap, MultiBufferSource.BufferSource bufferSource) {
+        if (modelPartSubmitsMap.isEmpty()) return;
+        PoseStack poseStack = new PoseStack();
         for (var entry : modelPartSubmitsMap.entrySet()) {
             RenderType renderType = entry.getKey();
             List<SubmitNodeStorage.ModelPartSubmit> modelPartSubmits = entry.getValue();
@@ -52,7 +49,6 @@ public final class MultiVertexCatcher implements AutoCloseable {
                 submit.modelPart().render(poseStack, wrappedBuffer, submit.lightCoords(), submit.overlayCoords(), submit.tintedColor());
             }
         }
-        poseStack.popPose();
     }
 
     private static void renderCustomGeometry(Map<RenderType, List<SubmitNodeStorage.CustomGeometrySubmit>> customGeometrySubmits, MultiBufferSource.BufferSource bufferSource) {
@@ -69,14 +65,8 @@ public final class MultiVertexCatcher implements AutoCloseable {
      */
     private void renderSolidFeatures() {
         for (var collection : storage.getSubmitsPerOrder().values()) {
-            PoseStack poseStack = new PoseStack();
-            for (var entry : ((ModelFeatureRenderer$StorageAccessor) collection.getModelSubmits()).getSolidModelSubmits().entrySet()) {
-                VertexConsumer buffer = meshCatcher.getBuffer(entry.getKey());
-                for (var submit : entry.getValue()) {
-                    renderModel(poseStack, submit, buffer);
-                }
-            }
-            renderModelParts(poseStack, ((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getSolidModelPartSubmits(), meshCatcher);
+            modelRenderer.renderSolid(collection, meshCatcher, Minecraft.getInstance().renderBuffers().outlineBufferSource(), meshCatcher);
+            renderModelParts(((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getSolidModelPartSubmits(), meshCatcher);
             renderCustomGeometry(((CustomFeatureRenderer$StorageAccessor) collection.getCustomGeometrySubmits()).getSolidCustomGeometrySubmits(), meshCatcher);
         }
     }
@@ -86,12 +76,22 @@ public final class MultiVertexCatcher implements AutoCloseable {
      */
     private void renderTranslucentFeatures() {
         for (var collection : storage.getSubmitsPerOrder().values()) {
-            PoseStack poseStack = new PoseStack();
-            for (var submit : ((ModelFeatureRenderer$StorageAccessor) collection.getModelSubmits()).getTranslucentModelSubmits()) {
-                renderModel(poseStack, submit.modelSubmit(), meshCatcher.getBuffer(submit.renderType()));
-            }
-            renderModelParts(poseStack, ((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getTranslucentModelPartSubmits(), meshCatcher);
+            modelRenderer.renderTranslucent(collection, meshCatcher, Minecraft.getInstance().renderBuffers().outlineBufferSource(), meshCatcher);
+            renderModelParts(((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getTranslucentModelPartSubmits(), meshCatcher);
             renderCustomGeometry(((CustomFeatureRenderer$StorageAccessor) collection.getCustomGeometrySubmits()).getTranslucentCustomGeometrySubmits(), meshCatcher);
+        }
+    }
+
+    public void submit(EntityRenderDispatcher dispatcher, Entity entity, EntityRenderState state, PoseStack poseStack) {
+        clear();
+        submit(dispatcher, entity, state, poseStack, capture);
+    }
+
+    public void submit(EntityRenderDispatcher dispatcher, Entity entity, EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
+        // EMF also evaluates a provisional pose during submission. The real pose is
+        // applied later by ModelFeatureRenderer and must begin at the same frame.
+        try (var ignored = EMFCompat.preserve(entity)) {
+            dispatcher.submit(state, new CameraRenderState(), 0, 0, 0, poseStack, collector);
         }
     }
 
@@ -117,8 +117,8 @@ public final class MultiVertexCatcher implements AutoCloseable {
             renderSolidFeatures();
             renderTranslucentFeatures();
             storage.clear();
-            meshCatcher.endBatch();
         }
+        meshCatcher.endBatch();
         return meshCatcher::collectBuffers;
     }
 
@@ -137,7 +137,7 @@ public final class MultiVertexCatcher implements AutoCloseable {
                 endBatch(renderType, bufferBuilder);
             }
             ByteBufferBuilderPool bufferPool = bufferPools.computeIfAbsent(renderType, type -> new ByteBufferBuilderPool(type.bufferSize()));
-            bufferBuilder = new BufferBuilder(bufferPool.getBuffer(), renderType.mode(), renderType.format());
+            bufferBuilder = CaptureBuffer.create(bufferPool.getBuffer(), renderType);
             startedBuilders.put(renderType, bufferBuilder);
             return bufferBuilder;
         }

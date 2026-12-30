@@ -19,7 +19,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
@@ -228,7 +227,7 @@ public final class ModelAnalyser {
         targetLookup = null;
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         client.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-        dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, poseStack, vertexCatcher.initCollector());
+        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), poseStack);
         List<ModelSnapshot> records = new ArrayList<>();
         for (var buffer : vertexCatcher.collectBuffers()) {
             records.add(buffer.snapshot());

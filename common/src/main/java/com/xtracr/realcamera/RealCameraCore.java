@@ -5,6 +5,7 @@ import com.xtracr.realcamera.api.BindingContext;
 import com.xtracr.realcamera.api.BindingResult;
 import com.xtracr.realcamera.api.RealCameraAPI;
 import com.xtracr.realcamera.compat.DisableHelper;
+import com.xtracr.realcamera.compat.EMFCompat;
 import com.xtracr.realcamera.config.BindTarget;
 import com.xtracr.realcamera.config.ConfigFile;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
@@ -18,7 +19,6 @@ import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
@@ -94,7 +94,7 @@ public final class RealCameraCore {
         entity.setInvisible(false);
         RealCameraAPI.setRenderInCompute(true);
         BindingResult result;
-        try {
+        try (var ignored = EMFCompat.preserve(entity)) {
             result = RealCameraAPI.computeResult(client, partialTicks);
         } catch (Exception e) {
             failureFrames++;
@@ -142,26 +142,28 @@ public final class RealCameraCore {
         Entity entity = client.getCameraEntity();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         SubmitNodeCollector collector = new RoutingSubmitCollector(submitNodeCollector, vertexCatcher.initCollector());
-        dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, poseStack, collector);
+        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), poseStack, collector);
         final float m02 = modelView.m02(), m12 = modelView.m12(), m22 = modelView.m22(), m32 = modelView.m32();
         final float depth = renderConfig.disablingDepth;
         for (var identifiedBuffer : vertexCatcher.collectBuffers()) {
             RenderConfig.DisableCache disables = renderConfig.disableCache(identifiedBuffer.textureId());
             if (disables.disableAll()) continue;
-            submitNodeCollector.submitCustomGeometry(poseStack, identifiedBuffer.renderType(), (_, buffer) -> {
+            submitNodeCollector.submitCustomGeometry(poseStack, identifiedBuffer.renderType(), (ignored, buffer) -> {
                 if (!identifiedBuffer.renderType().canConsolidateConsecutiveGeometry()) {
                     for (var vertex : identifiedBuffer) vertex.render(buffer);
                     return;
                 }
-                identifiedBuffer.primitiveStream().forEach(primitive -> {
-                    for (var vertex : primitive) {
+                for (var primitive : identifiedBuffer.primitives()) {
+                    int size = primitive.vertexCount();
+                    for (int i = 0; i < size; i++) {
+                        var vertex = primitive.vertex(i);
                         if (Math.fma(m02, vertex.x(), Math.fma(m12, vertex.y(), Math.fma(m22, vertex.z(), m32))) > -depth)
                             continue;
                         if (disables.disable(vertex.u(), vertex.v())) continue;
-                        for (var vertexData : primitive) vertexData.render(buffer);
+                        for (int j = 0; j < size; j++) primitive.vertex(j).render(buffer);
                         break;
                     }
-                });
+                }
             });
         }
     }
@@ -170,7 +172,7 @@ public final class RealCameraCore {
         Minecraft client = context.client();
         Entity entity = client.getCameraEntity();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        dispatcher.submit(dispatcher.extractEntity(entity, context.partialTicks()), new CameraRenderState(), 0, 0, 0, new PoseStack(), vertexCatcher.initCollector());
+        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, context.partialTicks()), new PoseStack());
         for (var buffer : vertexCatcher.collectBuffers()) {
             for (var target : context.targets(buffer.textureId())) {
                 LookupContext lookup = new LookupContext(target.config());

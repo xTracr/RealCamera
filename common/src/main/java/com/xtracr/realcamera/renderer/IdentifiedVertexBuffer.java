@@ -7,28 +7,13 @@ import com.xtracr.realcamera.renderer.state.VertexData;
 import com.xtracr.realcamera.util.RenderTypeCache;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-public final class IdentifiedVertexBuffer extends IterableVertexBuffer implements IdentifiedGeometry {
-    private final RenderType renderType;
-    private final String textureId;
-
+public final class IdentifiedVertexBuffer extends BuiltIterableBuffer {
     IdentifiedVertexBuffer(RenderType renderType, String textureId, MeshData meshData) {
-        super(meshData);
-        this.renderType = renderType;
-        this.textureId = textureId;
+        super(renderType, textureId, meshData);
     }
 
     public static IdentifiedVertexBuffer create(RenderType renderType, MeshData meshData) {
         return new IdentifiedVertexBuffer(renderType, RenderTypeCache.getTextureId(renderType), meshData);
-    }
-
-    @Override
-    public RenderType renderType() {
-        return renderType;
-    }
-
-    @Override
-    public String textureId() {
-        return textureId;
     }
 
     /**
@@ -47,6 +32,6 @@ public final class IdentifiedVertexBuffer extends IterableVertexBuffer implement
                 default -> throw new IllegalStateException("Unsupported primitive vertex count: " + primitiveLength);
             };
         }
-        return new ModelSnapshot(renderType, textureId, vertices, primitives);
+        return new ModelSnapshot(renderType(), textureId(), vertices, primitives);
     }
 }

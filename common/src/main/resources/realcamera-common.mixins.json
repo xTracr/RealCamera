@@ -1,5 +1,6 @@
 {
   "required": true,
+  "plugin": "com.xtracr.realcamera.compat.OptionalMixinPlugin",
   "minVersion": "0.8.5",
   "package": "com.xtracr.realcamera.mixin",
   "compatibilityLevel": "JAVA_25",
@@ -10,6 +11,7 @@
     "MixinFishingHookRenderer",
     "MixinGameRenderer",
     "MixinGui",
+    "MixinIrisShadowRenderer",
     "MixinItem",
     "MixinItemInHandRenderer",
     "MixinLevelRenderer",
@@ -18,7 +20,6 @@
     "accessor.AvatarRendererAccessor",
     "accessor.CustomFeatureRenderer$StorageAccessor",
     "accessor.GuiGraphicsExtractorAccessor",
-    "accessor.ModelFeatureRenderer$StorageAccessor",
     "accessor.ModelPartFeatureRenderer$StorageAccessor",
     "accessor.RenderTypeAccessor"
   ],
