@@ -7,6 +7,7 @@ import net.minecraft.world.entity.player.Player;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 public final class CompatibilityHelper {
@@ -33,6 +34,15 @@ public final class CompatibilityHelper {
             });
         } catch (Exception e) {
             RealCamera.LOGGER.warn("Compatibility with Freecam is outdated: [{}] {}", e.getClass().getName(), e.getMessage());
+        }
+        if (isModLoaded("cpm")) try {
+            // CPM already detects the visible body. Use the same pose when sampling the camera target.
+            Class<?> profile = Class.forName("com.tom.cpm.client.PlayerProfile");
+            profile.getMethod("addInFirstPerson", BooleanSupplier.class).invoke(null, (BooleanSupplier) RealCameraAPI::isRenderInCompute);
+        } catch (NoSuchMethodException ignored) {
+            // Older CPM versions do not support first-person pose providers.
+        } catch (ReflectiveOperationException | LinkageError e) {
+            RealCamera.LOGGER.warn("Unable to register the CPM first-person pose provider", e);
         }
         if (isModLoaded("notenoughanimations")) try {
             Class<?> NEA_NEAnimationsLoader = Class.forName("dev.tr7zw.notenoughanimations.NEAnimationsLoader");
