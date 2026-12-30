@@ -4,8 +4,6 @@ import com.mojang.blaze3d.vertex.*;
 import com.xtracr.realcamera.compat.EMFCompat;
 import com.xtracr.realcamera.mixin.accessor.CustomFeatureRenderer$StorageAccessor;
 import com.xtracr.realcamera.mixin.accessor.ModelPartFeatureRenderer$StorageAccessor;
-import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectSortedMaps;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -15,7 +13,7 @@ import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import org.jspecify.annotations.NonNull;
 
@@ -61,24 +59,14 @@ public final class MultiVertexCatcher implements AutoCloseable {
     }
 
     /**
-     * @see FeatureRenderDispatcher#renderSolidFeatures()
+     * @see FeatureRenderDispatcher#renderAllFeatures()
      */
-    private void renderSolidFeatures() {
+    private void renderFeatures() {
         for (var collection : storage.getSubmitsPerOrder().values()) {
-            modelRenderer.renderSolid(collection, meshCatcher, Minecraft.getInstance().renderBuffers().outlineBufferSource(), meshCatcher);
-            renderModelParts(((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getSolidModelPartSubmits(), meshCatcher);
-            renderCustomGeometry(((CustomFeatureRenderer$StorageAccessor) collection.getCustomGeometrySubmits()).getSolidCustomGeometrySubmits(), meshCatcher);
-        }
-    }
-
-    /**
-     * @see FeatureRenderDispatcher#renderTranslucentFeatures()
-     */
-    private void renderTranslucentFeatures() {
-        for (var collection : storage.getSubmitsPerOrder().values()) {
-            modelRenderer.renderTranslucent(collection, meshCatcher, Minecraft.getInstance().renderBuffers().outlineBufferSource(), meshCatcher);
-            renderModelParts(((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getTranslucentModelPartSubmits(), meshCatcher);
-            renderCustomGeometry(((CustomFeatureRenderer$StorageAccessor) collection.getCustomGeometrySubmits()).getTranslucentCustomGeometrySubmits(), meshCatcher);
+            // Preserve the per-submission model context established by animation mods.
+            modelRenderer.render(collection, meshCatcher, Minecraft.getInstance().renderBuffers().outlineBufferSource(), meshCatcher);
+            renderModelParts(((ModelPartFeatureRenderer$StorageAccessor) collection.getModelPartSubmits()).getModelPartSubmits(), meshCatcher);
+            renderCustomGeometry(((CustomFeatureRenderer$StorageAccessor) collection.getCustomGeometrySubmits()).getCustomGeometrySubmits(), meshCatcher);
         }
     }
 
@@ -114,8 +102,7 @@ public final class MultiVertexCatcher implements AutoCloseable {
 
     public @NonNull Iterable<IdentifiedVertexBuffer> collectBuffers() {
         if (!storage.getSubmitsPerOrder().isEmpty()) {
-            renderSolidFeatures();
-            renderTranslucentFeatures();
+            renderFeatures();
             storage.clear();
         }
         meshCatcher.endBatch();
@@ -123,11 +110,11 @@ public final class MultiVertexCatcher implements AutoCloseable {
     }
 
     static final class MeshCatcher extends MultiBufferSource.BufferSource {
-        private final SequencedMap<RenderType, ByteBufferBuilderPool> bufferPools = new Object2ObjectLinkedOpenHashMap<>();
-        private final SequencedMap<MeshData, RenderType> caughtMeshes = new Object2ObjectLinkedOpenHashMap<>();
+        private final SequencedMap<RenderType, ByteBufferBuilderPool> bufferPools = new LinkedHashMap<>();
+        private final SequencedMap<MeshData, RenderType> caughtMeshes = new LinkedHashMap<>();
 
         private MeshCatcher() {
-            super(new ByteBufferBuilder(0), Object2ObjectSortedMaps.emptyMap());
+            super(new ByteBufferBuilder(0), new LinkedHashMap<>());
         }
 
         @Override
@@ -169,6 +156,7 @@ public final class MultiVertexCatcher implements AutoCloseable {
 
         @Override
         public void endBatch() {
+            if (startedBuilders.isEmpty()) return;
             for (var renderType : bufferPools.keySet()) {
                 endBatch(renderType);
             }

@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    id("net.fabricmc.fabric-loom-remap")
     id("maven-publish")
 }
 
@@ -34,18 +34,19 @@ tasks.withType<JavaCompile> {
 
 dependencies {
     minecraft("com.mojang:minecraft:$minecraftVersion")
+    mappings(loom.officialMojangMappings())
 
-    implementation("net.fabricmc:fabric-loader:$fabricLoaderVersion")
-    implementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
+    modImplementation("net.fabricmc:fabric-loader:$fabricLoaderVersion")
+    modImplementation("net.fabricmc.fabric-api:fabric-api:$fabricApiVersion")
 
     // Cloth Config
-    runtimeOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion")
+    modRuntimeOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion")
     // Modmenu
-    implementation("com.terraformersmc:modmenu:$modMenuVersion") {
+    modImplementation("com.terraformersmc:modmenu:$modMenuVersion") {
         exclude(group = "net.fabricmc.fabric-api")
     }
 
-    implementation(commonProject)
+    implementation(commonProject.sourceSets.main.get().output)
 }
 
 loom {
@@ -54,6 +55,7 @@ loom {
     mods {
         create(modId) {
             sourceSet(sourceSets.main.get())
+            sourceSet(commonProject.sourceSets.main.get())
         }
     }
 }
@@ -67,6 +69,7 @@ sourceSets {
 }
 
 tasks.processResources {
+    from(rootProject.file("LICENSE"))
     inputs.property("version", project.version)
     filesMatching("fabric.mod.json") {
         expand("version" to project.version)
@@ -95,8 +98,8 @@ publishing {
     publications {
         register<MavenPublication>("fabricJar") {
             artifactId = base.archivesName.get()
-            artifact(tasks.jar)
-            artifact(sourcesJarTask)
+            artifact(tasks.remapJar)
+            artifact(tasks.remapSourcesJar)
         }
     }
 }

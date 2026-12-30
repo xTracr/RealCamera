@@ -1,5 +1,5 @@
 plugins {
-    id("net.fabricmc.fabric-loom")
+    id("net.fabricmc.fabric-loom-remap")
     id("maven-publish")
 }
 
@@ -29,17 +29,19 @@ tasks.withType<JavaCompile> {
 val irisApi = sourceSets.create("irisApi")
 
 dependencies {
+    compileOnly("org.jspecify:jspecify:1.0.0")
     minecraft("com.mojang:minecraft:$minecraftVersion")
+    mappings(loom.officialMojangMappings())
 
     // We depend on Fabric Loader here to use mixin and the Fabric @Environment annotations,
     // compileOnly so it doesn't leak into neoforge's runtime classpath
-    compileOnly("net.fabricmc:fabric-loader:$fabricLoaderVersion")
+    modCompileOnly("net.fabricmc:fabric-loader:$fabricLoaderVersion")
 
     // Iris signature stub for the optional shadow pass mixin.
     compileOnly(irisApi.output)
 
     // Cloth Config
-    compileOnly("me.shedaniel.cloth:cloth-config:$clothConfigVersion") {
+    modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:$clothConfigVersion") {
         exclude(group = "net.fabricmc.fabric-api")
     }
 }
@@ -55,4 +57,8 @@ publishing {
             from(components["java"])
         }
     }
+}
+
+tasks.processResources {
+    from(rootProject.file("LICENSE"))
 }

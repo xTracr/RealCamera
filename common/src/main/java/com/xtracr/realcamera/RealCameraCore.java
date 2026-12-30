@@ -115,7 +115,7 @@ public final class RealCameraCore {
             Player player = client.player;
             int retentionFrames = ConfigFile.config().binding.bindResultRetentionFrames;
             if (!ConfigFile.config().binding.hideFailureMessage && failureFrames == retentionFrames + 1 && player != null) {
-                player.sendSystemMessage(LocUtil.MESSAGE("bindingFailed", LocUtil.MOD_NAME(), LocUtil.MODEL_VIEW_TITLE(), KeyMappings.MODEL_VIEW_SCREEN.getTranslatedKeyMessage()));
+                player.displayClientMessage(LocUtil.MESSAGE("bindingFailed", LocUtil.MOD_NAME(), LocUtil.MODEL_VIEW_TITLE(), KeyMappings.MODEL_VIEW_SCREEN.getTranslatedKeyMessage()), false);
             }
             if (currentTarget == null || failureFrames > retentionFrames) {
                 currentTarget = null;

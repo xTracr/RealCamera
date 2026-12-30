@@ -19,12 +19,12 @@ final class CaptureBuffer {
         VertexFormat format = type.format();
         // Iris can extend the format at either the pipeline or the builder. Only
         // substitute its known entity layout. Other mods may supply custom formats.
-        if (IRIS == null || (format != IRIS.entity && format != DefaultVertexFormat.ENTITY))
+        if (IRIS == null || (format != IRIS.entity && format != DefaultVertexFormat.NEW_ENTITY))
             return new BufferBuilder(storage, type.mode(), format);
         boolean previous = IRIS.skipExtension.get();
         try {
             IRIS.skipExtension.set(true);
-            return new BufferBuilder(storage, type.mode(), DefaultVertexFormat.ENTITY);
+            return new BufferBuilder(storage, type.mode(), DefaultVertexFormat.NEW_ENTITY);
         } finally {
             IRIS.skipExtension.set(previous);
         }

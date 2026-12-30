@@ -3,7 +3,7 @@
   "plugin": "com.xtracr.realcamera.compat.OptionalMixinPlugin",
   "minVersion": "0.8.5",
   "package": "com.xtracr.realcamera.mixin",
-  "compatibilityLevel": "JAVA_25",
+  "compatibilityLevel": "JAVA_21",
   "mixins": [
   ],
   "client": [
@@ -19,9 +19,11 @@
     "MixinStuckInBodyLayer",
     "accessor.AvatarRendererAccessor",
     "accessor.CustomFeatureRenderer$StorageAccessor",
-    "accessor.GuiGraphicsExtractorAccessor",
+    "accessor.GameRendererAccessor",
+    "accessor.GuiGraphicsAccessor",
     "accessor.ModelPartFeatureRenderer$StorageAccessor",
-    "accessor.RenderTypeAccessor"
+    "accessor.RenderTypeAccessor",
+    "accessor.RenderSetupAccessor"
   ],
   "server": [
   ],

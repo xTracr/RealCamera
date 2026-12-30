@@ -18,23 +18,23 @@ public final class KeyMappings {
 
     static {
         MODEL_VIEW_SCREEN = createKeyMapping("modelViewScreen", client -> client.setScreen(new ModelViewScreen()));
-        createKeyMapping("togglePerspective", InputConstants.KEY_F6, _ -> {
+        createKeyMapping("togglePerspective", InputConstants.KEY_F6, ignored -> {
             boolean enabled = ConfigFile.config().enabled;
             ConfigFile.load();
             ConfigFile.config().enabled = !enabled;
             RealCameraCore.reset();
         });
-        createKeyMapping("toggleAdjustMode", _ -> ConfigFile.config().cycleAdjustMode());
-        createKeyMapping("toggleCameraMode", _ -> ConfigFile.config().isClassic = !ConfigFile.config().isClassic);
-        createKeyMapping("adjustUP", _ -> ConfigFile.config().adjustOffsetY(1, RealCameraCore.currentOffsets()));
-        createKeyMapping("adjustDOWN", _ -> ConfigFile.config().adjustOffsetY(-1, RealCameraCore.currentOffsets()));
-        createKeyMapping("adjustLEFT", _ -> ConfigFile.config().adjustOffsetZ(1, RealCameraCore.currentOffsets()));
-        createKeyMapping("adjustRIGHT", _ -> ConfigFile.config().adjustOffsetZ(-1, RealCameraCore.currentOffsets()));
-        createKeyMapping("adjustFRONT", _ -> ConfigFile.config().adjustOffsetX(1, RealCameraCore.currentOffsets()));
-        createKeyMapping("adjustBACK", _ -> ConfigFile.config().adjustOffsetX(-1, RealCameraCore.currentOffsets()));
-        createKeyMapping("activeConfigIndexNEXT", _ -> ConfigFile.config().binding.activeConfigIndex += 1);
-        createKeyMapping("activeConfigIndexPREV", _ -> ConfigFile.config().binding.activeConfigIndex -= 1);
-        createKeyMapping("activeConfigIndexRESET", _ -> ConfigFile.config().binding.activeConfigIndex = 0);
+        createKeyMapping("toggleAdjustMode", ignored -> ConfigFile.config().cycleAdjustMode());
+        createKeyMapping("toggleCameraMode", ignored -> ConfigFile.config().isClassic = !ConfigFile.config().isClassic);
+        createKeyMapping("adjustUP", ignored -> ConfigFile.config().adjustOffsetY(1, RealCameraCore.currentOffsets()));
+        createKeyMapping("adjustDOWN", ignored -> ConfigFile.config().adjustOffsetY(-1, RealCameraCore.currentOffsets()));
+        createKeyMapping("adjustLEFT", ignored -> ConfigFile.config().adjustOffsetZ(1, RealCameraCore.currentOffsets()));
+        createKeyMapping("adjustRIGHT", ignored -> ConfigFile.config().adjustOffsetZ(-1, RealCameraCore.currentOffsets()));
+        createKeyMapping("adjustFRONT", ignored -> ConfigFile.config().adjustOffsetX(1, RealCameraCore.currentOffsets()));
+        createKeyMapping("adjustBACK", ignored -> ConfigFile.config().adjustOffsetX(-1, RealCameraCore.currentOffsets()));
+        createKeyMapping("activeConfigIndexNEXT", ignored -> ConfigFile.config().binding.activeConfigIndex += 1);
+        createKeyMapping("activeConfigIndexPREV", ignored -> ConfigFile.config().binding.activeConfigIndex -= 1);
+        createKeyMapping("activeConfigIndexRESET", ignored -> ConfigFile.config().binding.activeConfigIndex = 0);
     }
 
     private static KeyMapping createKeyMapping(String id, Consumer<Minecraft> whenPressed) {

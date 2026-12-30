@@ -24,12 +24,16 @@ public abstract class MixinGameRenderer {
     @Final
     private Camera mainCamera;
 
-    @Inject(method = "update", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;update(Lnet/minecraft/client/DeltaTracker;)V"))
-    private void realcamera$atCameraUpdate(DeltaTracker deltaTracker, boolean advanceGameTime, CallbackInfo ci) {
+    @Inject(method = "render", at = @At("HEAD"))
+    private void realcamera$initialize(DeltaTracker deltaTracker, boolean renderLevel, CallbackInfo ci) {
+        RealCameraCore.initialize(minecraft, renderLevel);
+    }
+
+    @Inject(method = "updateCamera", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setup(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;ZZF)V"))
+    private void realcamera$atCameraUpdate(DeltaTracker deltaTracker, CallbackInfo ci) {
         Entity entity = minecraft.getCameraEntity();
         float partialTicks = deltaTracker.getGameTimeDeltaPartialTick(entity == null || !minecraft.level.tickRateManager().isEntityFrozen(entity));
         CompatibilityHelper.NEA_setDeltaTick(partialTicks);
-        RealCameraCore.initialize(minecraft, advanceGameTime);
         if (RealCameraCore.isActive() && !ConfigFile.config().isClassic) {
             minecraft.getEntityRenderDispatcher().prepare(mainCamera, minecraft.crosshairPickEntity);
             RealCameraCore.computeCamera(minecraft, partialTicks);
