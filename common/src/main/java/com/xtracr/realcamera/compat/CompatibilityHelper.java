@@ -1,10 +1,14 @@
 package com.xtracr.realcamera.compat;
 
 import com.xtracr.realcamera.RealCamera;
+import com.xtracr.realcamera.RealCameraCore;
 import com.xtracr.realcamera.api.RealCameraAPI;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
+import java.lang.invoke.MethodHandleProxies;
+import java.lang.invoke.MethodHandles;
+import java.lang.invoke.MethodType;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.function.Function;
@@ -21,6 +25,15 @@ public final class CompatibilityHelper {
         CompatibilityHelper.platformHelper = platformHelper;
         LegacyBindingMode.register();
         if (isModLoaded("yes_steve_model")) YSMCompat.register();
+        if (isModLoaded("firstperson")) try {
+            // Only suppress the second body while Real Camera draws its own.
+            Class<?> api = Class.forName("dev.tr7zw.firstperson.api.FirstPersonAPI");
+            Class<?> handler = Class.forName("dev.tr7zw.firstperson.api.ActivationHandler");
+            var isRendering = MethodHandles.lookup().findStatic(RealCameraCore.class, "isRendering", MethodType.methodType(boolean.class));
+            api.getMethod("registerPlayerHandler", Object.class).invoke(null, MethodHandleProxies.asInterfaceInstance(handler, isRendering));
+        } catch (ReflectiveOperationException | IllegalArgumentException | LinkageError e) {
+            RealCamera.LOGGER.warn("Unable to register the First-person Model activation handler", e);
+        }
         if (isModLoaded("freecam")) try {
             Class<?> FC_Freecam = Class.forName("net.xolt.freecam.Freecam");
             Method FC_Freecam_isEnabled = FC_Freecam.getDeclaredMethod("isEnabled");
