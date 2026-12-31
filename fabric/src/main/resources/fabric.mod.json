@@ -36,6 +36,9 @@
   },
   "recommends": {
     "modmenu": "*",
-    "cloth-config": "*"
+    "cloth-config": ">=26.4"
+  },
+  "breaks": {
+    "cloth-config": "<26.4"
   }
 }
