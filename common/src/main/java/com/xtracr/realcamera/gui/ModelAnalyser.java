@@ -15,11 +15,10 @@ import com.xtracr.realcamera.util.LookupContext;
 import com.xtracr.realcamera.util.ReferenceFrame;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fc;
@@ -183,7 +182,7 @@ public final class ModelAnalyser {
         focusedPolyhedron.add(focused);
     }
 
-    public void drawCameraDirections(GuiGraphicsExtractor graphics, double modelScale) {
+    public void drawCameraDirections(GuiGraphics graphics, double modelScale) {
         if (cameraFrame == null) return;
         Vec3 start = cameraFrame.origin();
         GUIHelper.vector(graphics, start, cameraFrame.forward().scale(modelScale / 3), Z_LINE, FORWARD_ARGB);
@@ -192,7 +191,7 @@ public final class ModelAnalyser {
         GUIHelper.vector(graphics, start, cameraFrame.left().scale(-modelScale / 6), Z_LINE, LEFT_ARGB);
     }
 
-    public void drawBindTarget(GuiGraphicsExtractor graphics, TargetConfig config, double modelScale) {
+    public void drawBindTarget(GuiGraphics graphics, TargetConfig config, double modelScale) {
         if (config.isEmpty() || targetLookup == null) return;
         Primitive position = targetLookup.positionPrimitive(), forward = targetLookup.forwardPrimitive(), upward = targetLookup.upwardPrimitive();
         if (position != null)
@@ -203,7 +202,7 @@ public final class ModelAnalyser {
             GUIHelper.vector(graphics, upward.positionAtUV(config.upwardU(), config.upwardV()), upward.faceNormal().scale(-modelScale / 2), Z_LINE, UPWARD_ARGB);
     }
 
-    public void drawFocusedInModelArea(GuiGraphicsExtractor graphics) {
+    public void drawFocusedInModelArea(GuiGraphics graphics) {
         if (focusedPolyhedron.isEmpty() || focusedRecord == null) return;
         Primitive focused = focusedPolyhedron.getFirst();
         GUIHelper.triangleOrQuad(graphics, focused, Z_QUAD, FOCUSED_ARGB, true);
@@ -211,7 +210,7 @@ public final class ModelAnalyser {
             GUIHelper.triangleOrQuad(graphics, primitive, Z_QUAD, FOCUSED_ARGB);
     }
 
-    public void drawFocusedInTextureArea(GuiGraphicsExtractor graphics, Matrix4fc texturePose) {
+    public void drawFocusedInTextureArea(GuiGraphics graphics, Matrix4fc texturePose) {
         Vector3f position = new Vector3f();
         for (var primitive : focusedPolyhedron) {
             Primitive transformed = primitive.mapVertices(vertex -> {
@@ -228,7 +227,7 @@ public final class ModelAnalyser {
         targetLookup = null;
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
         client.gameRenderer.getLighting().setupFor(Lighting.Entry.ENTITY_IN_UI);
-        dispatcher.submit(dispatcher.extractEntity(entity, partialTicks), new CameraRenderState(), 0, 0, 0, poseStack, vertexCatcher.initCollector());
+        vertexCatcher.submit(dispatcher, entity, dispatcher.extractEntity(entity, partialTicks), poseStack);
         List<ModelSnapshot> records = new ArrayList<>();
         for (var buffer : vertexCatcher.collectBuffers()) {
             records.add(buffer.snapshot());

@@ -12,7 +12,6 @@ import com.xtracr.realcamera.util.ReferenceFrame;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.level.CameraRenderState;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
@@ -42,12 +41,13 @@ public final class YSMCompat {
         // Accumulate each path across capture directions and both lookup phases.
         Map<String, LookupContext> lookups = new HashMap<>();
         EntityRenderDispatcher dispatcher = client.getEntityRenderDispatcher();
-        EntityRenderState renderState = dispatcher.extractEntity(client.getCameraEntity(), partialTicks);
+        var entity = client.getCameraEntity();
+        EntityRenderState renderState = dispatcher.extractEntity(entity, partialTicks);
         PoseStack poseStack = new PoseStack();
         for (var recorder : TRANSFORMED_RECORDERS) {
             poseStack.pushPose();
             poseStack.mulPose(recorder.matrix4f.invert(new Matrix4f()));
-            dispatcher.submit(renderState, new CameraRenderState(), 0, 0, 0, poseStack, recorder.vertexCatcher.initCollector());
+            recorder.vertexCatcher.submit(dispatcher, entity, renderState, poseStack);
             BindingResult result = recorder.findResult(context, lookups, LookupMode.CACHE_ONLY);
             poseStack.popPose();
             if (result != null) return result;
@@ -73,7 +73,7 @@ public final class YSMCompat {
         private @Nullable BindingResult findResult(BindingContext context, Map<String, LookupContext> lookups, LookupMode mode) {
             for (var buffer : vertexCatcher.collectBuffers()) {
                 for (var target : context.targets(buffer.textureId())) {
-                    LookupContext lookup = lookups.computeIfAbsent(target.path(), _ -> new LookupContext(target.config()));
+                    LookupContext lookup = lookups.computeIfAbsent(target.path(), ignored -> new LookupContext(target.config()));
                     lookup.find(buffer, mode, matrix4f, matrix3f);
                     ReferenceFrame frame = lookup.tryBuild();
                     if (frame != null) return context.result(target.path(), frame);

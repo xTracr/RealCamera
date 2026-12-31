@@ -45,7 +45,7 @@ public class IterableVertexBuffer implements VertexGeometry {
         hasOverlay = overlayOffset != -1;
         hasLight = lightOffset != -1;
         hasNormal = normalOffset != -1;
-        fullFormat = vertexSize == DefaultVertexFormat.ENTITY.getVertexSize();
+        fullFormat = format.equals(DefaultVertexFormat.NEW_ENTITY);
         vertexCount = drawState.vertexCount();
         VertexFormat.Mode drawMode = drawState.mode();
         primitiveLength = drawMode.primitiveLength;

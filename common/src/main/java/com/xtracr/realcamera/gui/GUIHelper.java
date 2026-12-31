@@ -1,11 +1,11 @@
 package com.xtracr.realcamera.gui;
 
-import com.xtracr.realcamera.mixin.accessor.GuiGraphicsExtractorAccessor;
+import com.xtracr.realcamera.mixin.accessor.GuiGraphicsAccessor;
 import com.xtracr.realcamera.renderer.state.ModelSnapshot;
 import com.xtracr.realcamera.renderer.state.Primitive;
 import com.xtracr.realcamera.renderer.state.VertexData;
 import com.xtracr.realcamera.renderer.state.gui.*;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -24,59 +24,59 @@ public final class GUIHelper {
         return scissorArea != null ? scissorArea.intersection(scissorArea2) : scissorArea2;
     }
 
-    public static void enableScissor(GuiGraphicsExtractor graphics, ScreenRectangle rectangle) {
+    public static void enableScissor(GuiGraphics graphics, ScreenRectangle rectangle) {
         graphics.enableScissor(rectangle.left(), rectangle.top(), rectangle.right(), rectangle.bottom());
     }
 
-    public static void fill(GuiGraphicsExtractor graphics, float x0, float y0, float x1, float y1, int argb) {
+    public static void fill(GuiGraphics graphics, float x0, float y0, float x1, float y1, int argb) {
         fill(graphics, x0, y0, x1, y1, 0, argb);
     }
 
-    public static void fill(GuiGraphicsExtractor graphics, float x0, float y0, float x1, float y1, float z, int argb) {
-        ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState().addGuiElement(new ColoredFloatRectangleRenderState(
+    public static void fill(GuiGraphics graphics, float x0, float y0, float x1, float y1, float z, int argb) {
+        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitGuiElement(new ColoredFloatRectangleRenderState(
                 RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
-                x0, y0, x1, y1, z, argb, ((GuiGraphicsExtractorAccessor) graphics).getScissorStack().peek()));
+                x0, y0, x1, y1, z, argb, ((GuiGraphicsAccessor) graphics).getScissorStack().peek()));
     }
 
-    public static void outline(GuiGraphicsExtractor graphics, float x, float y, float width, float height, int argb) {
+    public static void outline(GuiGraphics graphics, float x, float y, float width, float height, int argb) {
         fill(graphics, x, y, x + width, y + 1, argb);
         fill(graphics, x, y + height - 1, x + width, y + height, argb);
         fill(graphics, x, y + 1, x + 1, y + height - 1, argb);
         fill(graphics, x + width - 1, y + 1, x + width, y + height - 1, argb);
     }
 
-    public static void triangleOrQuad(GuiGraphicsExtractor graphics, Primitive primitive, float z, int argb) {
+    public static void triangleOrQuad(GuiGraphics graphics, Primitive primitive, float z, int argb) {
         triangleOrQuad(graphics, primitive, z, argb, false);
     }
 
-    public static void triangleOrQuad(GuiGraphicsExtractor graphics, Primitive primitive, float z, int argb, boolean reversed) {
+    public static void triangleOrQuad(GuiGraphics graphics, Primitive primitive, float z, int argb, boolean reversed) {
         if (!primitive.isFace()) return;
         int last = primitive.vertexCount() - 1;
         VertexData a = primitive.vertex(reversed ? last : 0);
         VertexData b = primitive.vertex(reversed ? last - 1 : 1);
         VertexData c = primitive.vertex(reversed ? last - 2 : 2);
         VertexData d = primitive.vertexCount() == 4 ? primitive.vertex(reversed ? 0 : 3) : c;
-        ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState().addGuiElement(new ColoredFloatQuadRenderState(
+        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitGuiElement(new ColoredFloatQuadRenderState(
                 RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
-                a.x(), a.y(), z, b.x(), b.y(), z, c.x(), c.y(), z, d.x(), d.y(), z, argb, ((GuiGraphicsExtractorAccessor) graphics).getScissorStack().peek()));
+                a.x(), a.y(), z, b.x(), b.y(), z, c.x(), c.y(), z, d.x(), d.y(), z, argb, ((GuiGraphicsAccessor) graphics).getScissorStack().peek()));
     }
 
-    public static void vector(GuiGraphicsExtractor graphics, Vec3 start, Vec3 vector, float z, int argb) {
-        ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState().addGuiElement(new ColoredFloatLineRenderState(
+    public static void vector(GuiGraphics graphics, Vec3 start, Vec3 vector, float z, int argb) {
+        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitGuiElement(new ColoredFloatLineRenderState(
                 RenderPipelines.GUI, TextureSetup.noTexture(), new Matrix3x2f(graphics.pose()),
                 (float) start.x(), (float) start.y(), z,
-                (float) vector.x(), (float) vector.y(), 0, argb, ((GuiGraphicsExtractorAccessor) graphics).getScissorStack().peek()));
+                (float) vector.x(), (float) vector.y(), 0, argb, ((GuiGraphicsAccessor) graphics).getScissorStack().peek()));
     }
 
-    public static void culledModels(GuiGraphicsExtractor graphics, List<ModelSnapshot> snapshots, float scale, Matrix4fc transform, int x0, int y0, int x1, int y1) {
-        ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState().addPicturesInPictureState(
-                new GuiCulledModelsRenderState(snapshots, transform, x0, y0, x1, y1, scale, ((GuiGraphicsExtractorAccessor) graphics).getScissorStack().peek())
+    public static void culledModels(GuiGraphics graphics, List<ModelSnapshot> snapshots, float scale, Matrix4fc transform, int x0, int y0, int x1, int y1) {
+        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitPicturesInPictureState(
+                new GuiCulledModelsRenderState(snapshots, transform, x0, y0, x1, y1, scale, ((GuiGraphicsAccessor) graphics).getScissorStack().peek())
         );
     }
 
-    public static void flattenedModels(GuiGraphicsExtractor graphics, List<ModelSnapshot> snapshots, Vector3f translation, int x0, int y0, int x1, int y1, float scale) {
-        ((GuiGraphicsExtractorAccessor) graphics).getGuiRenderState().addPicturesInPictureState(
-                new GuiFlattenedModelsRenderState(snapshots, translation, x0, y0, x1, y1, scale, ((GuiGraphicsExtractorAccessor) graphics).getScissorStack().peek())
+    public static void flattenedModels(GuiGraphics graphics, List<ModelSnapshot> snapshots, Vector3f translation, int x0, int y0, int x1, int y1, float scale) {
+        ((GuiGraphicsAccessor) graphics).getGuiRenderState().submitPicturesInPictureState(
+                new GuiFlattenedModelsRenderState(snapshots, translation, x0, y0, x1, y1, scale, ((GuiGraphicsAccessor) graphics).getScissorStack().peek())
         );
     }
 }

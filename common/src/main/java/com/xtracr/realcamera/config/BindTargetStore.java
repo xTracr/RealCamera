@@ -14,9 +14,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
+import java.util.regex.Pattern;
 
 public final class BindTargetStore {
     private static final String EXTENSION = ".json";
+    private static final Pattern DEVICE = Pattern.compile("(?:con|prn|aux|nul|com[1-9]|lpt[1-9])(?:\\..*)?");
+    private @Nullable List<BindTarget> ordered;
     private final Gson gson;
     private final Path directory;
     private final Map<Identifier, BindTarget> targets = new LinkedHashMap<>();
@@ -29,6 +32,7 @@ public final class BindTargetStore {
     }
 
     public void load() {
+        ordered = null;
         targets.clear();
         persisted.clear();
         scanDirectory();
@@ -94,7 +98,12 @@ public final class BindTargetStore {
     }
 
     public BindTarget get(Identifier id) {
-        return targets.computeIfAbsent(id, BindTargetStore::emptyTarget);
+        BindTarget target = targets.get(id);
+        if (target == null) {
+            target = emptyTarget(id);
+            put(target);
+        }
+        return target;
     }
 
     public OffsetConfig offsets(Identifier id) {
@@ -110,25 +119,35 @@ public final class BindTargetStore {
      * depend on the order in which the files were read.
      */
     public List<BindTarget> all() {
-        List<BindTarget> sorted = new ArrayList<>(targets.values());
-        sorted.sort(Comparator.comparingInt(BindTarget::priority).reversed().thenComparing(target -> target.id().toString()));
-        return sorted;
+        return new ArrayList<>(ordered());
+    }
+
+    /** Immutable ordering for per-buffer lookups. A target's id and priority are final. */
+    public List<BindTarget> ordered() {
+        if (ordered == null) {
+            var sorted = new ArrayList<>(targets.values());
+            sorted.sort(Comparator.comparingInt(BindTarget::priority).reversed().thenComparing(target -> target.id().toString()));
+            ordered = List.copyOf(sorted);
+        }
+        return ordered;
     }
 
     public void put(BindTarget target) {
         targets.put(target.id(), target);
+        ordered = null;
     }
 
     public void putIfAbsent(BindTarget target) {
         BindTarget existing = targets.get(target.id());
         if (existing == null) {
-            targets.put(target.id(), target);
+            put(target);
         } else if (existing.targetConfig().isEmpty() && !target.targetConfig().isEmpty()) {
-            targets.put(target.id(), new BindTarget(target.id(), target.targetConfig(), existing.renderConfig(), existing.offsets(), existing.priority()));
+            put(new BindTarget(target.id(), target.targetConfig(), existing.renderConfig(), existing.offsets(), existing.priority()));
         }
     }
 
     public boolean remove(Identifier id) {
+        ordered = null;
         return targets.remove(id) != null;
     }
 
@@ -153,15 +172,26 @@ public final class BindTargetStore {
             return;
         }
         if (file == null) return;
-        targets.put(id, file.toBindTarget(id));
+        put(file.toBindTarget(id));
         persisted.put(id, content);
     }
 
-    private @Nullable Path pathOf(Identifier id) {
-        // Identifiers may contain "." and ".." path segments, which must never escape the target directory.
-        for (String segment : id.getPath().split("/")) {
-            if (segment.equals(".") || segment.equals("..")) return null;
+    /** Each part must have a unique, portable representation on disk. */
+    public static boolean canPersist(Identifier id) {
+        if (!validSegment(id.getNamespace())) return false;
+        for (String segment : id.getPath().split("/", -1)) {
+            if (!validSegment(segment)) return false;
         }
+        return true;
+    }
+
+    private static boolean validSegment(String segment) {
+        return !segment.isEmpty() && segment.length() <= 240 && !segment.endsWith(".")
+                && !DEVICE.matcher(segment).matches();
+    }
+
+    private @Nullable Path pathOf(Identifier id) {
+        if (!canPersist(id)) return null;
         return directory.resolve(id.getNamespace()).resolve(id.getPath() + EXTENSION);
     }
 

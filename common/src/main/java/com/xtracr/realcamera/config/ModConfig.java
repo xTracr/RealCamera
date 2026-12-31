@@ -1,5 +1,6 @@
 package com.xtracr.realcamera.config;
 
+import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.xtracr.realcamera.config.binding.OffsetConfig;
 import net.minecraft.util.Mth;
@@ -114,6 +115,7 @@ public final class ModConfig {
         public AdjustMode adjustMode = AdjustMode.CAMERA;
         public boolean disableWhenSneaking = false;
         public boolean disableWhenSwimming = false;
+        @SerializedName(value = "exitTick", alternate = "outTick")
         public int exitTick = 13;
         public double scale = 8.0;
         public double cameraX = -0.5;
@@ -162,6 +164,7 @@ public final class ModConfig {
         public boolean disableWhenSneaking = false;
         public boolean disableWhenSwimming = false;
         public boolean disableWhenFlying = false;
+        @SerializedName(value = "exitTick", alternate = "outTick")
         public int exitTick = 13;
         public int bindResultRetentionFrames = 2;
         public int activeConfigIndex = 0;
