@@ -78,7 +78,7 @@ public final class MultiVertexCatcher implements AutoCloseable {
     public void submit(EntityRenderDispatcher dispatcher, Entity entity, EntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector) {
         // EMF also evaluates a provisional pose during submission. The real pose is
         // applied later by ModelFeatureRenderer and must begin at the same frame.
-        try (var ignored = EMFCompat.preserve(entity)) {
+        try (var ignored = EMFCompat.pauseSubmission(entity)) {
             dispatcher.submit(state, new CameraRenderState(), 0, 0, 0, poseStack, collector);
         }
     }

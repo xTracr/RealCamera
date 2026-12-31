@@ -14,7 +14,7 @@ import java.util.function.Function;
 public final class EMFCompat {
     private static Method getVariables;
     private static boolean pauseAvailable;
-    private static Entity previewEntity;
+    private static Entity pausedEntity;
 
     private EMFCompat() {
     }
@@ -28,11 +28,10 @@ public final class EMFCompat {
         try {
             Class<?> api = Class.forName("traben.entity_model_features.EMFAnimationApi");
             if ((int) api.getMethod("getApiVersion").invoke(null) < 9) return;
-            Function<Object, Boolean> pause = entity -> entity != null && entity == previewEntity;
-            api.getMethod("registerPauseCondition", Function.class).invoke(null, pause);
-            pauseAvailable = true;
+            Function<Object, Boolean> pause = entity -> entity != null && entity == pausedEntity;
+            pauseAvailable = Boolean.TRUE.equals(api.getMethod("registerPauseCondition", Function.class).invoke(null, pause));
         } catch (ReflectiveOperationException | LinkageError e) {
-            RealCamera.LOGGER.warn("Unable to pause Entity Model Features in the model editor", e);
+            RealCamera.LOGGER.warn("Unable to pause Entity Model Features", e);
         }
     }
 
@@ -54,13 +53,19 @@ public final class EMFCompat {
     }
 
     public static Snapshot preservePreview(Entity entity) {
-        Snapshot snapshot = preserve(entity);
+        return pause(entity, preserve(entity));
+    }
+
+    public static Snapshot pauseSubmission(Entity entity) {
+        return pauseAvailable ? pause(entity, Snapshot.NONE) : preserve(entity);
+    }
+
+    private static Snapshot pause(Entity entity, Snapshot snapshot) {
         if (!pauseAvailable || entity == null) return snapshot;
-        // The public pause API and the variable map can change independently.
         if (snapshot == Snapshot.NONE) snapshot = Snapshot.acquire();
-        snapshot.preview = true;
-        snapshot.previousPreview = previewEntity;
-        previewEntity = entity;
+        snapshot.paused = true;
+        snapshot.previousEntity = pausedEntity;
+        pausedEntity = entity;
         return snapshot;
     }
 
@@ -70,8 +75,8 @@ public final class EMFCompat {
         private Map<String, Float> live;
         private Map<String, Float> saved;
         private Snapshot nested;
-        private boolean preview;
-        private Entity previousPreview;
+        private boolean paused;
+        private Entity previousEntity;
 
         private Snapshot() {
         }
@@ -79,7 +84,7 @@ public final class EMFCompat {
         private static Snapshot acquire() {
             Snapshot snapshot = SCRATCH.get();
             // A nested preview must not overwrite the outer capture.
-            while (snapshot.live != null || snapshot.preview) {
+            while (snapshot.live != null || snapshot.paused) {
                 if (snapshot.nested == null) snapshot.nested = new Snapshot();
                 snapshot = snapshot.nested;
             }
@@ -121,10 +126,10 @@ public final class EMFCompat {
                 }
                 if (live.size() != saved.size()) live.keySet().retainAll(saved.keySet());
             } finally {
-                if (preview) {
-                    previewEntity = previousPreview;
-                    previousPreview = null;
-                    preview = false;
+                if (paused) {
+                    pausedEntity = previousEntity;
+                    previousEntity = null;
+                    paused = false;
                 }
                 live = null;
                 if (saved != null) saved.clear();
